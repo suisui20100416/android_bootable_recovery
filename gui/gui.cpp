@@ -365,6 +365,12 @@ void InputHandler::process_EV_KEY(input_event& ev)
 
 void InputHandler::process_EV_REL(input_event& ev)
 {
+#ifdef TW_NO_MOUSE_CURSOR
+	// CM_AGS_W09: 触摸屏会上报 EV_REL，TWRP 默认据此创建并绘制鼠标
+	// 指针（屏幕中心出现多余光标）。本设备无鼠标需求，直接忽略。
+	(void) ev;
+	return;
+#else
 	// Mouse movement
 	MouseCursor *cursor = PageManager::GetMouseCursor();
 	LOGEVENT("EV_REL %d %d\n", ev.code, ev.value);
@@ -378,6 +384,7 @@ void InputHandler::process_EV_REL(input_event& ev)
 		LOGEVENT("Mouse TOUCH_DRAG: %d, %d\n", x, y);
 		key_status = KS_NONE;
 	}
+#endif
 }
 
 void InputHandler::handleDrag()

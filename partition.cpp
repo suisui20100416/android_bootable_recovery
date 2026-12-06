@@ -2630,34 +2630,40 @@ bool TWPartition::Flash_Image(PartitionSettings *part_settings) {
 
 	LOGINFO("Image filename is: %s\n", Backup_FileName.c_str());
 
-	if (Backup_Method == BM_FILES) {
-		LOGERR("Cannot flash images to file systems\n");
-		return false;
-	} else if (!Can_Flash_Img) {
+	// CM_AGS_W09: 允许对文件系统分区（system/vendor 等 ext4）刷写 raw
+	// 镜像。TWRP 原逻辑对 BM_FILES 直接拒绝（"Cannot flash images to
+	// file systems"）；这里先卸载分区，再按块设备整体写入。
+	bool is_file_system = (Backup_Method == BM_FILES);
+	if (is_file_system) {
+		if (!UnMount(false)) {
+			LOGERR("Unable to unmount '%s' before flashing image\n", Mount_Point.c_str());
+			return false;
+		}
+	}
+	if (!Can_Flash_Img) {
 		LOGERR("Cannot flash images to partitions %s\n", Display_Name.c_str());
 		return false;
-	} else {
-		if (!Find_Partition_Size()) {
-			LOGERR("Unable to find partition size for '%s'\n", Mount_Point.c_str());
-			return false;
-		}
-		unsigned long long image_size = TWFunc::Get_File_Size(full_filename);
-		if (image_size > Size) {
-			LOGINFO("Size (%llu bytes) of image '%s' is larger than target device '%s' (%llu bytes)\n",
-				image_size, Backup_FileName.c_str(), Actual_Block_Device.c_str(), Size);
-			gui_err("img_size_err=Size of image is larger than target device");
-			return false;
-		}
-		if (Backup_Method == BM_DD) {
-			if (!part_settings->adbbackup) {
-				if (Is_Sparse_Image(full_filename)) {
-					return Flash_Sparse_Image(full_filename);
-				}
+	}
+	if (!Find_Partition_Size()) {
+		LOGERR("Unable to find partition size for '%s'\n", Mount_Point.c_str());
+		return false;
+	}
+	unsigned long long image_size = TWFunc::Get_File_Size(full_filename);
+	if (image_size > Size) {
+		LOGINFO("Size (%llu bytes) of image '%s' is larger than target device '%s' (%llu bytes)\n",
+			image_size, Backup_FileName.c_str(), Actual_Block_Device.c_str(), Size);
+		gui_err("img_size_err=Size of image is larger than target device");
+		return false;
+	}
+	if (is_file_system || Backup_Method == BM_DD) {
+		if (!part_settings->adbbackup) {
+			if (Is_Sparse_Image(full_filename)) {
+				return Flash_Sparse_Image(full_filename);
 			}
-			return Raw_Read_Write(part_settings);
-		} else if (Backup_Method == BM_FLASH_UTILS) {
-			return Flash_Image_FI(full_filename, NULL);
 		}
+		return Raw_Read_Write(part_settings);
+	} else if (Backup_Method == BM_FLASH_UTILS) {
+		return Flash_Image_FI(full_filename, NULL);
 	}
 
 	LOGERR("Unknown flash method for '%s'\n", Mount_Point.c_str());

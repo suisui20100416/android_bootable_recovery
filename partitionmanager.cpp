@@ -122,6 +122,44 @@ int TWPartitionManager::Process_Fstab(string Fstab_Filename, bool Display_Error)
 	}
 	fclose(fstabFile);
 
+	// CM_AGS_W09: 把 /dev/block/bootdevice/by-name 下的全部分区纳入
+	// TWRP 分区表，使 Install Image 与 Backup/Restore 显示所有 by-name
+	// 分区（fstab 未显式列出的按 emmc/dd 处理，带 flashimg+backup）。
+	// 按真实设备路径（realpath）与挂载点去重，避免与 fstab 已有分区重复。
+	DIR* byname_dir = opendir("/dev/block/bootdevice/by-name");
+	if (byname_dir != NULL) {
+		struct dirent* de;
+		while ((de = readdir(byname_dir)) != NULL) {
+			if (de->d_name[0] == '.' || de->d_type == DT_DIR)
+				continue;
+			string name = de->d_name;
+			string dev_path = "/dev/block/bootdevice/by-name/" + name;
+			char real_path[4096];
+			if (realpath(dev_path.c_str(), real_path) == NULL)
+				continue;
+			bool exists = false;
+			for (std::vector<TWPartition*>::iterator it = Partitions.begin(); it != Partitions.end(); ++it) {
+				if ((*it)->Primary_Block_Device == real_path || (*it)->Mount_Point == "/" + name) {
+					exists = true;
+					break;
+				}
+			}
+			if (exists)
+				continue;
+			string line = "/" + name + " emmc " + dev_path + " flags=flashimg;backup\n";
+			TWPartition* partition = new TWPartition();
+			if (partition->Process_Fstab_Line(line.c_str(), Display_Error)) {
+				LOGINFO("Added by-name partition '%s' (flashimg+backup)\n", name.c_str());
+				Partitions.push_back(partition);
+			} else {
+				delete partition;
+			}
+		}
+		closedir(byname_dir);
+	} else {
+		LOGINFO("Unable to open /dev/block/bootdevice/by-name for extra partitions\n");
+	}
+
 	std::vector<TWPartition*>::iterator iter;
 	for (iter = Partitions.begin(); iter != Partitions.end(); iter++) {
 		(*iter)->Partition_Post_Processing(Display_Error);

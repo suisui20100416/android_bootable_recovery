@@ -682,7 +682,9 @@ void DataManager::SetDefaultValues()
 	mPersist.SetValue(TW_DISABLE_FREE_SPACE_VAR, "0");
 	mPersist.SetValue(TW_FORCE_DIGEST_CHECK_VAR, "0");
 	mPersist.SetValue(TW_USE_COMPRESSION_VAR, "0");
-	mPersist.SetValue(TW_TIME_ZONE_VAR, "CST6CDT,M3.2.0,M11.1.0");
+	// CM_AGS_W09: TWRP 原默认时区为美国中部（CST6CDT，UTC-6），
+	// 改为北京/新加坡时间 TAIST-8（POSIX TZ，UTC+8）。
+	mPersist.SetValue(TW_TIME_ZONE_VAR, "TAIST-8");
 	mPersist.SetValue(TW_GUI_SORT_ORDER, "1");
 	mPersist.SetValue(TW_RM_RF_VAR, "0");
 	mPersist.SetValue(TW_SKIP_DIGEST_CHECK_VAR, "0");
@@ -839,8 +841,15 @@ void DataManager::SetDefaultValues()
 	mConst.SetValue("tw_oem_build", "1");
 #else
 	mConst.SetValue("tw_oem_build", "0");
-	mPersist.SetValue("tw_app_prompt", "1");
+	// CM_AGS_W09: 默认关闭「TWRP 应用未安装时提醒」。
+	// 时区：只设置设置页的默认选中项为 UTC+8（北京/新加坡/香港，
+	// 列表值 TAIST-8;TAIDT），不硬设 tw_time_zone——"CST-8" 会与列表里的
+	// 美国中部时间 CST6;CDT 撞名，被 GUI 误匹配成 UTC-6。
+	mPersist.SetValue("tw_app_prompt", "0");
 	mPersist.SetValue("tw_app_install_system", "1");
+	mPersist.SetValue("tw_time_zone_guisel", "TAIST-8;TAIDT");
+	mPersist.SetValue("tw_time_zone_guidst", "0");
+	mPersist.SetValue("tw_time_zone_guioffset", "0");
 	mData.SetValue("tw_app_install_status", "0"); // 0 = no status, 1 = not installed, 2 = already installed
 #endif
 

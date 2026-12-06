@@ -3494,6 +3494,14 @@
 			</button>
 
 			<button style="main_button">
+				<condition var1="tw_show_dumlock" op="!=" var2="1"/>
+				<condition var1="tw_has_injecttwrp" op="!=" var2="1"/>
+				<placement x="%center_x%" y="%row19_y%"/>
+				<text>刷入 eRecovery</text>
+				<action function="page">flasherecovery_confirm</action>
+			</button>
+
+			<button style="main_button">
 				<condition var1="tw_show_dumlock" var2="1"/>
 				<placement x="%center_x%" y="%row19_y%"/>
 				<text>{@dumlock_btn=HTC Dumlock}</text>
@@ -3522,6 +3530,53 @@
 
 			<action>
 				<touch key="back"/>
+				<action function="page">main</action>
+			</action>
+		</page>
+
+		<page name="flasherecovery_confirm">
+			<template name="page"/>
+
+			<text style="text_l">
+				<placement x="%col1_x_header%" y="%row3_header_y%"/>
+				<text>{@advanced_hdr=Advanced}</text>
+			</text>
+
+			<text style="text_m">
+				<placement x="%col1_x_header%" y="%row4_header_y%"/>
+				<text>刷入 eRecovery</text>
+			</text>
+
+			<text style="text_m_accent">
+				<placement x="%center_x%" y="%row2_y%" placement="5"/>
+				<text>是否刷入eRecovery</text>
+			</text>
+
+			<text style="text_m_fail">
+				<placement x="%center_x%" y="%row6_y%" placement="5"/>
+				<text>此操作将把当前Recovery分区刷入eRecovery</text>
+			</text>
+
+			<slider>
+				<text>{@swipe_to_confirm=Swipe to Confirm}</text>
+				<actions>
+					<action function="set">tw_back=advanced</action>
+					<action function="set">tw_action=cmd</action>
+					<action function="set">tw_action_param=/sbin/dd if=/dev/block/bootdevice/by-name/recovery of=/dev/block/bootdevice/by-name/erecovery bs=4M conv=notrunc; sync</action>
+					<action function="set">tw_action_text1=正在刷入 eRecovery...</action>
+					<action function="set">tw_action_text2=请勿断电或重启设备</action>
+					<action function="set">tw_complete_text1=eRecovery 刷入完成</action>
+					<action function="page">action_page</action>
+				</actions>
+			</slider>
+
+			<action>
+				<touch key="back"/>
+				<action function="page">advanced</action>
+			</action>
+
+			<action>
+				<touch key="home"/>
 				<action function="page">main</action>
 			</action>
 		</page>

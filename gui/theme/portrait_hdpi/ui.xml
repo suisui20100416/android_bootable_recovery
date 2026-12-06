@@ -223,12 +223,6 @@
 		<variable name="pattern_size" value="828"/>
 	</variables>
 
-	<mousecursor>
-		<placement w="15" h="15"/>
-		<background color="#FFFF00FF" resource="cursor"/>
-		<speed multiplier="2.5"/>
-	</mousecursor>
-
 	<templates>
 		<template name="page">
 			<background color="%background_color%"/>
